@@ -1,0 +1,42 @@
+cabal-version: 3.0
+name:          aoc2026
+version:       0.1.0
+build-type:    Simple
+
+common shared
+  default-language: GHC2021
+  ghc-options:
+    -O2 -Wall -Wcompat -Werror=incomplete-patterns
+    -Werror=incomplete-uni-patterns -Werror=incomplete-record-updates
+
+  build-depends:
+    , base       ^>=4.18
+    , directory  ^>=1.3.8
+
+-- A library rather than a shared source dir: HLS can't load one file into two components.
+library
+  import:          shared
+  hs-source-dirs:  common
+  exposed-modules: Cli
+
+executable aoc
+  import:         shared
+  main-is:        Main.hs
+  hs-source-dirs: app src
+  build-depends:
+    , aoc2026
+    , containers  ^>=0.6.7
+
+  other-modules:
+    Aoc
+    Days
+    Util
+    -- [DAYS_START]
+    -- [DAYS_END]
+
+-- Kept apart from the solutions so create/reset still work when a day doesn't compile.
+executable aoc-scaffold
+  import:         shared
+  main-is:        Main.hs
+  hs-source-dirs: scaffold
+  build-depends:  aoc2026
