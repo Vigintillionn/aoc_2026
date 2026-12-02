@@ -1,11 +1,12 @@
 use std::path::Path;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 use std::{
     fs,
     io::{self, Write},
 };
 
-use advent_of_code_2026::days::get_solver;
+use advent_of_code_2026::Part;
+use advent_of_code_2026::days::{get_parts, get_solver};
 use clap::{Parser, Subcommand};
 use colored::*;
 
@@ -18,11 +19,11 @@ pub fn solve(input: &str) -> Solution {
     }
 }
 
-fn part1(input: &str) -> i64 {
+pub fn part1(input: &str) -> i64 {
     0
 }
 
-fn part2(input: &str) -> i64 {
+pub fn part2(input: &str) -> i64 {
     0
 }
 
@@ -46,7 +47,16 @@ pub fn get_solver(day: u8) -> Option<fn(&str) -> crate::Solution> {
         _ => None,
     }
 }
+
+pub fn get_parts(day: u8) -> Option<[crate::Part; 2]> {
+    match day {
+        // [PARTS_MARKER]
+        _ => None,
+    }
+}
 "#;
+
+const BENCH_TARGET: Duration = Duration::from_millis(250);
 
 #[derive(Parser)]
 #[command(author, version, about, long_about = None)]
@@ -61,6 +71,11 @@ enum Commands {
     Run {
         /// The day to run
         day: u8,
+    },
+    /// Time each part of one day, or of all days, averaged over many runs
+    Bench {
+        /// Optional day to benchmark (defaults to all)
+        day: Option<u8>,
     },
     /// Test one day's solution, or all days
     Test {
@@ -81,6 +96,7 @@ fn main() {
 
     match cli.command {
         Commands::Run { day } => handle_run(day),
+        Commands::Bench { day } => handle_bench(day),
         Commands::Test { day } => handle_test(day),
         Commands::Create { day } => handle_create(day),
         Commands::Reset => handle_reset(),
@@ -94,18 +110,10 @@ fn handle_run(day: u8) {
             .bold()
             .bright_blue()
     );
+    warn_if_debug_build();
 
-    let input_path = format!("inputs/day{:02}.txt", day);
-    let input = match fs::read_to_string(&input_path) {
-        Ok(s) => s,
-        Err(_) => {
-            eprintln!(
-                "{} Could not read input file: {}",
-                "Error:".red(),
-                input_path
-            );
-            return;
-        }
+    let Some(input) = read_input(day) else {
+        return;
     };
 
     let solver = match get_solver(day) {
@@ -128,6 +136,76 @@ fn handle_run(day: u8) {
         "Time:".yellow(),
         format!("{:.2?}", duration).italic()
     );
+}
+
+fn handle_bench(day: Option<u8>) {
+    warn_if_debug_build();
+    let days: Vec<u8> = match day {
+        Some(day) => vec![day],
+        None => (1..=25).filter(|&day| get_parts(day).is_some()).collect(),
+    };
+
+    for day in days {
+        println!(
+            "{}",
+            format!("---- Advent of Code Day {} (bench) ----", day)
+                .bold()
+                .bright_blue()
+        );
+        let Some(parts) = get_parts(day) else {
+            eprintln!("{} Day {} is not implemented yet.", "Error:".red(), day);
+            continue;
+        };
+        let Some(input) = read_input(day) else {
+            continue;
+        };
+        for (number, part) in (1..).zip(parts) {
+            let (average, runs) = measure(part, &input);
+            println!(
+                "{} {} {}",
+                format!("Part {}:", number).green(),
+                format!("{:.2?}", average).yellow(),
+                format!("(average of {} runs)", runs).italic()
+            );
+        }
+    }
+}
+
+fn measure(part: Part, input: &str) -> (Duration, u32) {
+    let mut runs = 1;
+    loop {
+        let start = Instant::now();
+        for _ in 0..runs {
+            part(std::hint::black_box(input));
+        }
+        let elapsed = start.elapsed();
+        if elapsed >= BENCH_TARGET {
+            return (elapsed / runs, runs);
+        }
+        runs *= 2;
+    }
+}
+
+fn read_input(day: u8) -> Option<String> {
+    let input_path = format!("inputs/day{:02}.txt", day);
+    let input = fs::read_to_string(&input_path);
+    if input.is_err() {
+        eprintln!(
+            "{} Could not read input file: {}",
+            "Error:".red(),
+            input_path
+        );
+    }
+    input.ok()
+}
+
+fn warn_if_debug_build() {
+    if cfg!(debug_assertions) {
+        println!(
+            "{} debug build, timings are much slower than release. Use `cargo aoc`.",
+            "Warning:".yellow().bold()
+        );
+    }
 }
 
 fn handle_test(day: Option<u8>) {
@@ -264,9 +342,15 @@ fn update_get_solver(day: u8, day_str: &str) {
         day, day_str
     );
 
+    let new_parts_line = format!(
+        "{} => Some(crate::parts!(day{})),\n        // [PARTS_MARKER]",
+        day, day_str
+    );
+
     let new_content = content
         .replace("// [IMPORT_MARKER]", &new_mod_line)
-        .replace("// [MATCH_MARKER]", &new_match_line);
+        .replace("// [MATCH_MARKER]", &new_match_line)
+        .replace("// [PARTS_MARKER]", &new_parts_line);
 
     fs::write(mod_path, new_content).expect("Failed to update mod.rs");
     println!("{} Registered day {} in mod.rs", "Success:".green(), day);

@@ -9,6 +9,22 @@ pub trait Solver {
     fn solve(input: &str) -> Solution;
 }
 
+pub type Part = fn(&str);
+
+#[macro_export]
+macro_rules! parts {
+    ($day:ident) => {
+        [
+            |input: &str| {
+                std::hint::black_box($day::part1(input));
+            },
+            |input: &str| {
+                std::hint::black_box($day::part2(input));
+            },
+        ]
+    };
+}
+
 #[macro_export]
 macro_rules! example {
     ($name:ident, $func:ident, $input:expr, $expected:expr) => {

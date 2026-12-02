@@ -14,7 +14,7 @@ pub fn solve(input: &str) -> Solution {
     }
 }
 
-fn part1(input: &str) -> u64 {
+pub fn part1(input: &str) -> u64 {
     let mut most_common = Podium::default();
     for (id, count) in seen_ids(&count_ids(input)) {
         most_common.offer(count, id);
@@ -22,7 +22,7 @@ fn part1(input: &str) -> u64 {
     most_common.product()
 }
 
-fn part2(input: &str) -> u64 {
+pub fn part2(input: &str) -> u64 {
     let mut least_common = Podium::default();
     for (id, count) in seen_ids(&count_ids(input)) {
         least_common.offer(Reverse(count), id);
