@@ -34,23 +34,11 @@ pub fn part1(input: &str) -> u64 {
 }
 
 pub fn part2(input: &str) -> u64 {
-    let mut remaining = color_counts(input);
-    let stops: u64 = remaining.iter().sum();
-    let mut here = RED;
-    let mut shortfall = 0;
-    loop {
-        remaining[here] = 0;
-        let Some(step_back) = (1..COLORS).find(|&step| remaining[behind(here, step)] > 0) else {
-            break;
-        };
-        here = behind(here, step_back);
-        shortfall += step_back as u64;
-    }
+    let program = program(input);
+    let stops = program.len() as u64;
+    let last_color = (RED + 1..COLORS).find(|&position| program.contains(&WAYPOINTS[position]));
+    let shortfall = last_color.map_or(0, |position| (COLORS - position) as u64);
     FULL_LAP * stops - shortfall
-}
-
-fn behind(here: usize, step: usize) -> usize {
-    (here + COLORS - step) % COLORS
 }
 
 fn program(input: &str) -> &[u8] {
@@ -61,21 +49,6 @@ fn positions(input: &str) -> impl Iterator<Item = u8> {
     program(input)
         .iter()
         .map(|&waypoint| POSITION[waypoint as usize])
-}
-
-fn color_counts(input: &str) -> [u64; COLORS] {
-    WAYPOINTS.map(|color| {
-        program(input)
-            .chunks(u8::MAX as usize)
-            .map(|chunk| u64::from(count_in_chunk(chunk, color)))
-            .sum()
-    })
-}
-
-fn count_in_chunk(chunk: &[u8], color: u8) -> u8 {
-    chunk
-        .iter()
-        .fold(0, |count, &waypoint| count + u8::from(waypoint == color))
 }
 
 #[cfg(test)]
