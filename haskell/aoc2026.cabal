@@ -32,6 +32,7 @@ executable aoc
     Days
     Util
     -- [DAYS_START]
+    Days.Day01
     -- [DAYS_END]
 
 -- Kept apart from the solutions so create/reset still work when a day doesn't compile.
