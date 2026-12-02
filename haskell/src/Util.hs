@@ -11,18 +11,25 @@ module Util
   )
 where
 
-import Data.Char (isDigit)
-import Data.List (stripPrefix)
+import Data.Char (isDigit, ord)
+import Data.List (foldl', stripPrefix)
 import Data.Map.Strict (Map)
 import Data.Map.Strict qualified as Map
-import Data.Maybe (fromMaybe)
-import Text.Read (readMaybe)
 
 -- | (row, column), with (0, 0) in the top left corner.
 type Point = (Int, Int)
 
 readInt :: String -> Int
-readInt text = fromMaybe (error ("readInt: not an integer: " ++ show text)) (readMaybe text)
+readInt text = case text of
+  '-' : digits@(_ : _) -> negate (natural digits)
+  _ : _ -> natural text
+  [] -> notAnInteger
+  where
+    natural = foldl' step 0
+    step total char
+      | isDigit char = total * 10 + (ord char - ord '0')
+      | otherwise = notAnInteger
+    notAnInteger = error ("readInt: not an integer: " ++ show text)
 
 intLines :: String -> [Int]
 intLines = map readInt . lines
